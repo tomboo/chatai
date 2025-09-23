@@ -10,7 +10,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
-import {readability} from '@mozilla/readability';
+import {Readability} from '@mozilla/readability';
 import {JSDOM} from 'jsdom';
 
 const SummarizeWebpageInputSchema = z.object({
@@ -55,7 +55,7 @@ const summarizeWebpageFlow = ai.defineFlow(
       const html = await response.text();
 
       const dom = new JSDOM(html);
-      const reader = new readability(dom.window.document);
+      const reader = new Readability(dom.window.document);
       const article = reader.parse();
 
       if (!article) {

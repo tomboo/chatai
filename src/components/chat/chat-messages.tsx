@@ -27,7 +27,7 @@ export function ChatMessages({ messages, isLoading }: ChatMessagesProps) {
   }, [messages, isLoading]);
 
   return (
-    <ScrollArea className="flex-1" viewportRef={scrollAreaRef}>
+    <ScrollArea className="flex-1" ref={scrollAreaRef}>
       <div className="p-4 md:p-6 space-y-6">
         {messages.map((message, index) => (
           <ChatMessage key={index} message={message} />
