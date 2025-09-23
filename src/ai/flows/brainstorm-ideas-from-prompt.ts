@@ -8,7 +8,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import {z} from 'zod';
 
 const BrainstormIdeasFromPromptInputSchema = z.object({
   prompt: z.string().describe('A short prompt or topic to brainstorm ideas from.'),
