@@ -9,7 +9,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import {z} from 'zod';
 import {readability} from '@mozilla/readability';
 import {JSDOM} from 'jsdom';
 
@@ -17,6 +17,12 @@ const SummarizeWebpageInputSchema = z.object({
   url: z.string().describe('The URL of the webpage to summarize.'),
 });
 export type SummarizeWebpageInput = z.infer<typeof SummarizeWebpageInputSchema>;
+
+const SummarizeWebpageInternalInputSchema = z.object({
+  url: z.string().describe('The URL of the webpage to summarize.'),
+  content: z.string().describe('The content of the webpage to summarize.'),
+});
+
 
 const SummarizeWebpageOutputSchema = z.object({
   summary: z.string().describe('The summary of the webpage.'),
@@ -29,7 +35,7 @@ export async function summarizeWebpage(input: SummarizeWebpageInput): Promise<Su
 
 const prompt = ai.definePrompt({
   name: 'summarizeWebpagePrompt',
-  input: {schema: SummarizeWebpageInputSchema},
+  input: {schema: SummarizeWebpageInternalInputSchema},
   output: {schema: SummarizeWebpageOutputSchema},
   prompt: `You are an expert summarizer.  Summarize the content of the following webpage.  Make the summary as concise as possible while still capturing the key points.\n\nWebpage content: {{{content}}}`,
 });
