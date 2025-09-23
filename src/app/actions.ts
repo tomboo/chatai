@@ -13,6 +13,13 @@ export async function getAIResponse(prompt: string) {
     return { success: true, message: response };
   } catch (error: any) {
     console.error("AI Error:", error);
+    // Check for a specific API key error message
+    if (error.message && error.message.includes("API key not valid")) {
+       return {
+        success: false,
+        message: "Your API key is not valid. Please check your .env file and make sure the GEMINI_API_KEY is set correctly.",
+      };
+    }
     // Return a more specific error message if available
     const errorMessage = error.message || "An error occurred while fetching the AI response.";
     return {
