@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { getAIResponse } from "./actions";
@@ -36,11 +36,20 @@ export default function Home() {
   const { toast } = useToast();
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
 
   const activeChat = useMemo(
     () => chats.find((chat) => chat.id === activeChatId),
     [chats, activeChatId]
   );
+
+  useEffect(() => {
+    if (pendingPrompt && activeChatId) {
+      const promptToSubmit = pendingPrompt;
+      setPendingPrompt(null);
+      handleSubmit({ prompt: promptToSubmit });
+    }
+  }, [pendingPrompt, activeChatId]);
 
   const handleNewChat = () => {
     const newChatId = uuidv4();
@@ -72,9 +81,8 @@ export default function Home() {
 
   const handleSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!activeChatId) {
+      setPendingPrompt(values.prompt);
       handleNewChat();
-      // This is a bit of a hack to make sure the new chat is created before submitting the message
-      setTimeout(() => handleSubmit(values), 50);
       return;
     }
 
@@ -110,11 +118,11 @@ export default function Home() {
           description: result.message,
         });
       }
-    } catch (error) {
+    } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "An unexpected error occurred. Please try again.",
+        description: error.message || "An unexpected error occurred. Please try again.",
       });
     } finally {
       setIsLoading(false);
