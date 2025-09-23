@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { ScrollArea } from "@/components/ui/scroll-area";
-import { ScrollArea as ScrollAreaComponent } from "@/components/ui/scroll-area";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import type { Message } from "@/app/page";
 import { ChatMessage } from "./chat-message";
 import { MessageSkeleton } from "./message-skeleton";
@@ -13,30 +12,32 @@ interface ChatMessagesProps {
 }
 
 export function ChatMessages({ messages, isLoading }: ChatMessagesProps) {
-  const scrollAreaRef = useRef<React.ElementRef<typeof ScrollArea>>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
-      const viewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
-      if (viewport) {
-        setTimeout(() => {
-          viewport.scrollTo({
-            top: viewport.scrollHeight,
-            behavior: "smooth",
-          });
-        }, 100);
-      }
+      setTimeout(() => {
+        scrollAreaRef.current!.scrollTo({
+          top: scrollAreaRef.current!.scrollHeight,
+          behavior: "smooth",
+        });
+      }, 100);
     }
   }, [messages, isLoading]);
 
   return (
-    <ScrollAreaComponent className="flex-1" ref={scrollAreaRef}>
+    <ScrollArea className="flex-1" viewportRef={scrollAreaRef}>
       <div className="p-4 md:p-6 space-y-6">
+        {messages.length === 0 && !isLoading && (
+          <div className="flex items-center justify-center h-full text-muted-foreground">
+            <p>Start a conversation!</p>
+          </div>
+        )}
         {messages.map((message, index) => (
           <ChatMessage key={index} message={message} />
         ))}
         {isLoading && <MessageSkeleton />}
       </div>
-    </ScrollAreaComponent>
+    </ScrollArea>
   );
 }

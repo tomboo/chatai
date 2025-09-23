@@ -1,18 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
 import { getAIResponse } from "./actions";
 import { ChatInput } from "@/components/chat/chat-input";
 import { ChatMessages } from "@/components/chat/chat-messages";
 import { Logo } from "@/components/icons";
-import { RefreshCw } from "lucide-react";
+import { v4 as uuidv4 } from "uuid";
+import { ChatSidebar } from "@/components/chat/chat-sidebar";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Menu } from "lucide-react";
 
 export interface Message {
   role: "user" | "assistant";
   content: string;
+}
+
+export interface Chat {
+  id: string;
+  title: string;
+  messages: Message[];
 }
 
 const formSchema = z.object({
@@ -20,24 +30,79 @@ const formSchema = z.object({
 });
 
 export default function Home() {
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const isMobile = useIsMobile();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const activeChat = useMemo(
+    () => chats.find((chat) => chat.id === activeChatId),
+    [chats, activeChatId]
+  );
 
   const handleNewChat = () => {
-    setMessages([]);
+    const newChatId = uuidv4();
+    const newChat: Chat = {
+      id: newChatId,
+      title: `Chat ${chats.length + 1}`,
+      messages: [],
+    };
+    setChats((prev) => [...prev, newChat]);
+    setActiveChatId(newChatId);
+    if (isMobile) {
+      setSidebarOpen(false);
+    }
+  };
+
+  const handleDeleteChat = (chatId: string) => {
+    setChats((prev) => prev.filter((chat) => chat.id !== chatId));
+    if (activeChatId === chatId) {
+      setActiveChatId(chats.length > 1 ? chats[0].id : null);
+    }
+  };
+  
+  const handleSelectChat = (chatId: string) => {
+    setActiveChatId(chatId);
+    if (isMobile) {
+      setSidebarOpen(false);
+    }
   };
 
   const handleSubmit = async (values: z.infer<typeof formSchema>) => {
+    if (!activeChatId) {
+      handleNewChat();
+      // This is a bit of a hack to make sure the new chat is created before submitting the message
+      setTimeout(() => handleSubmit(values), 50);
+      return;
+    }
+
     const userMessage: Message = { role: "user", content: values.prompt };
-    setMessages((prev) => [...prev, userMessage]);
+
+    setChats((prev) =>
+      prev.map((chat) =>
+        chat.id === activeChatId
+          ? { ...chat, messages: [...chat.messages, userMessage] }
+          : chat
+      )
+    );
     setIsLoading(true);
 
     try {
       const result = await getAIResponse(values.prompt);
       if (result.success) {
-        const aiMessage: Message = { role: "assistant", content: result.message };
-        setMessages((prev) => [...prev, aiMessage]);
+        const aiMessage: Message = {
+          role: "assistant",
+          content: result.message,
+        };
+        setChats((prev) =>
+          prev.map((chat) =>
+            chat.id === activeChatId
+              ? { ...chat, messages: [...chat.messages, aiMessage] }
+              : chat
+          )
+        );
       } else {
         toast({
           variant: "destructive",
@@ -56,28 +121,55 @@ export default function Home() {
     }
   };
 
+  const sidebarComponent = (
+    <ChatSidebar
+      chats={chats}
+      activeChatId={activeChatId}
+      onNewChat={handleNewChat}
+      onSelectChat={handleSelectChat}
+      onDeleteChat={handleDeleteChat}
+    />
+  );
+
   return (
-    <div className="flex flex-col h-screen">
-      <header className="flex items-center justify-between p-4 border-b shrink-0">
-        <div className="flex items-center gap-2">
-          <Logo className="w-6 h-6 text-primary" />
-          <h1 className="text-xl font-semibold">ChatAI</h1>
+    <div className="flex h-screen">
+      {isMobile ? (
+        <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+          <SheetTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="fixed top-3 left-3 z-10"
+            >
+              <Menu className="h-6 w-6" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="p-0 w-64">
+            {sidebarComponent}
+          </SheetContent>
+        </Sheet>
+      ) : (
+        <div className="w-64 border-r bg-background">
+          {sidebarComponent}
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={handleNewChat}
-          aria-label="New Chat"
-        >
-          <RefreshCw className="h-4 w-4" />
-        </Button>
-      </header>
-      <main className="flex-1 flex flex-col overflow-hidden">
-        <ChatMessages messages={messages} isLoading={isLoading} />
-        <div className="p-4 border-t bg-background">
-          <ChatInput onSubmit={handleSubmit} isLoading={isLoading} />
-        </div>
-      </main>
+      )}
+      <div className="flex flex-col flex-1">
+        <header className="flex items-center justify-center p-4 border-b shrink-0 h-16">
+          <div className="flex items-center gap-2">
+            <Logo className="w-6 h-6 text-primary" />
+            <h1 className="text-xl font-semibold">ChatAI</h1>
+          </div>
+        </header>
+        <main className="flex-1 flex flex-col overflow-hidden">
+          <ChatMessages
+            messages={activeChat?.messages ?? []}
+            isLoading={isLoading}
+          />
+          <div className="p-4 border-t bg-background">
+            <ChatInput onSubmit={handleSubmit} isLoading={isLoading} />
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
