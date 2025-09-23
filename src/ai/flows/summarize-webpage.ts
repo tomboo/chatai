@@ -12,6 +12,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'zod';
 import {Readability} from '@mozilla/readability';
 import {JSDOM} from 'jsdom';
+import {googleAI} from '@genkit-ai/googleai';
 
 const SummarizeWebpageInputSchema = z.object({
   url: z.string().describe('The URL of the webpage to summarize.'),
@@ -37,6 +38,7 @@ const prompt = ai.definePrompt({
   name: 'summarizeWebpagePrompt',
   input: {schema: SummarizeWebpageInternalInputSchema},
   output: {schema: SummarizeWebpageOutputSchema},
+  model: googleAI.model('gemini-1.5-flash'),
   prompt: `You are an expert summarizer.  Summarize the content of the following webpage.  Make the summary as concise as possible while still capturing the key points.\n\nWebpage content: {{{content}}}`,
 });
 
