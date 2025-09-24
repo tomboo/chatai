@@ -29,7 +29,7 @@ const prompt = ai.definePrompt({
   name: 'generateChatResponsePrompt',
   input: {schema: GenerateChatResponseInputSchema},
   output: {schema: GenerateChatResponseOutputSchema},
-  model: googleAI.model('gemini-1.5-flash'),
+  model: googleAI.model('gemini-1.5-pro'),
   prompt: `You are a helpful chat assistant. Respond to the following prompt in a conversational way.
 
 Prompt: {{{prompt}}}`,

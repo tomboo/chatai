@@ -38,7 +38,7 @@ const prompt = ai.definePrompt({
   name: 'summarizeWebpagePrompt',
   input: {schema: SummarizeWebpageInternalInputSchema},
   output: {schema: SummarizeWebpageOutputSchema},
-  model: googleAI.model('gemini-1.5-flash'),
+  model: googleAI.model('gemini-1.5-pro'),
   prompt: `You are an expert summarizer.  Summarize the content of the following webpage.  Make the summary as concise as possible while still capturing the key points.\n\nWebpage content: {{{content}}}`,
 });
 

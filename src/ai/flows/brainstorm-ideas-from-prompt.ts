@@ -29,7 +29,7 @@ const prompt = ai.definePrompt({
   name: 'brainstormIdeasFromPromptPrompt',
   input: {schema: BrainstormIdeasFromPromptInputSchema},
   output: {schema: BrainstormIdeasFromPromptOutputSchema},
-  model: googleAI.model('gemini-1.5-flash'),
+  model: googleAI.model('gemini-1.5-pro'),
   prompt: `You are a brainstorming assistant. Given the following prompt, generate a list of related ideas or subtopics to help generate new content or explore different angles. Return the ideas as a list of strings.
 
 Prompt: {{{prompt}}}`,
