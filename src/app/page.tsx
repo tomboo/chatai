@@ -53,6 +53,12 @@ export default function Home() {
   );
 
   useEffect(() => {
+    if (chats.length === 0) {
+      handleNewChat("Chat 1");
+    }
+  }, []);
+
+  useEffect(() => {
     if (pendingPrompt && activeChatId) {
       const promptToSubmit = pendingPrompt;
       setPendingPrompt(null);
