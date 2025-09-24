@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { Plus, MessageSquare, Trash2, Pencil, MoreHorizontal } from "lucide-react";
-import type { Chat } from "@/app/page";
+import type { Chat } from "@/lib/chat-service";
 import {
   AlertDialog,
   AlertDialogAction,

@@ -1,14 +1,12 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
-import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { getAIResponse } from "./actions";
 import { ChatInput } from "@/components/chat/chat-input";
 import type { ChatInputHandle } from "@/components/chat/chat-input";
 import { ChatMessages } from "@/components/chat/chat-messages";
 import { Logo } from "@/components/icons";
-import { v4 as uuidv4 } from "uuid";
 import { ChatSidebar } from "@/components/chat/chat-sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
@@ -21,21 +19,17 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Menu } from "lucide-react";
+import {
+  addMessage,
+  createNewChat,
+  deleteChat,
+  getAllChats,
+  renameChat,
+  type Chat,
+  type Message,
+} from "@/lib/chat-service";
 
-export interface Message {
-  role: "user" | "assistant";
-  content: string;
-}
-
-export interface Chat {
-  id: string;
-  title: string;
-  messages: Message[];
-}
-
-const formSchema = z.object({
-  prompt: z.string().min(1),
-});
+export type { Chat, Message };
 
 export default function Home() {
   const [chats, setChats] = useState<Chat[]>([]);
@@ -44,7 +38,6 @@ export default function Home() {
   const { toast } = useToast();
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const chatInputRef = useRef<ChatInputHandle>(null);
 
   const activeChat = useMemo(
@@ -53,19 +46,19 @@ export default function Home() {
   );
 
   useEffect(() => {
-    if (chats.length === 0) {
-      handleNewChat("Chat 1");
-      chatInputRef.current?.focus();
-    }
-  }, []);
+    const loadChats = async () => {
+      const fetchedChats = await getAllChats();
+      setChats(fetchedChats);
 
-  useEffect(() => {
-    if (pendingPrompt && activeChatId) {
-      const promptToSubmit = pendingPrompt;
-      setPendingPrompt(null);
-      handleSubmit({ prompt: promptToSubmit });
-    }
-  }, [pendingPrompt, activeChatId]);
+      if (fetchedChats.length > 0) {
+        setActiveChatId(fetchedChats[0].id);
+      } else {
+        await handleNewChat("Chat 1");
+      }
+      chatInputRef.current?.focus();
+    };
+    loadChats();
+  }, []);
 
   useEffect(() => {
     if (!isLoading && activeChat?.messages.length) {
@@ -73,37 +66,36 @@ export default function Home() {
     }
   }, [isLoading, activeChat]);
 
-  const handleNewChat = (prompt?: string) => {
-    const newChatId = uuidv4();
-    const newChat: Chat = {
-      id: newChatId,
-      title: prompt || `Chat ${chats.length + 1}`,
-      messages: [],
-    };
-    setChats((prev) => [...prev, newChat]);
-    setActiveChatId(newChatId);
+  const handleNewChat = async (prompt?: string) => {
+    const newChat = await createNewChat(prompt || `Chat ${chats.length + 1}`);
+    setChats((prev) => [newChat, ...prev]);
+    setActiveChatId(newChat.id);
     if (isMobile) {
       setSidebarOpen(false);
     }
-    return newChatId;
+    return newChat.id;
   };
 
-  const handleDeleteChat = (chatId: string) => {
-    setChats((prev) => prev.filter((chat) => chat.id !== chatId));
+  const handleDeleteChat = async (chatId: string) => {
+    await deleteChat(chatId);
+    const updatedChats = chats.filter((chat) => chat.id !== chatId);
+    setChats(updatedChats);
+
     if (activeChatId === chatId) {
-      const remainingChats = chats.filter((chat) => chat.id !== chatId);
-      setActiveChatId(remainingChats.length > 0 ? remainingChats[0].id : null);
+      const newActiveChat = updatedChats.length > 0 ? updatedChats[0].id : null;
+      setActiveChatId(newActiveChat);
     }
   };
 
-  const handleRenameChat = (chatId: string, newTitle: string) => {
+  const handleRenameChat = async (chatId: string, newTitle: string) => {
+    await renameChat(chatId, newTitle);
     setChats((prev) =>
       prev.map((chat) =>
         chat.id === chatId ? { ...chat, title: newTitle } : chat
       )
     );
   };
-  
+
   const handleSelectChat = (chatId: string) => {
     setActiveChatId(chatId);
     if (isMobile) {
@@ -111,12 +103,12 @@ export default function Home() {
     }
   };
 
-  const handleSubmit = async (values: z.infer<typeof formSchema>) => {
+  const handleSubmit = async (values: { prompt: string }) => {
     let currentChatId = activeChatId;
     if (!currentChatId) {
-      currentChatId = handleNewChat(values.prompt);
+      currentChatId = await handleNewChat(values.prompt);
     }
-    
+
     const userMessage: Message = { role: "user", content: values.prompt };
 
     setChats((prev) =>
@@ -129,12 +121,14 @@ export default function Home() {
     setIsLoading(true);
 
     try {
+      await addMessage(currentChatId, userMessage);
       const result = await getAIResponse(values.prompt);
       if (result.success) {
         const aiMessage: Message = {
           role: "assistant",
           content: result.message,
         };
+        await addMessage(currentChatId, aiMessage);
         setChats((prev) =>
           prev.map((chat) =>
             chat.id === currentChatId
@@ -153,7 +147,8 @@ export default function Home() {
       toast({
         variant: "destructive",
         title: "Error",
-        description: error.message || "An unexpected error occurred. Please try again.",
+        description:
+          error.message || "An unexpected error occurred. Please try again.",
       });
     } finally {
       setIsLoading(false);
@@ -164,7 +159,7 @@ export default function Home() {
     <ChatSidebar
       chats={chats}
       activeChatId={activeChatId}
-      onNewChat={() => handleNewChat()}
+      onNewChat={handleNewChat}
       onSelectChat={handleSelectChat}
       onDeleteChat={handleDeleteChat}
       onRenameChat={handleRenameChat}
@@ -185,20 +180,18 @@ export default function Home() {
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="p-0 w-64">
-             <SheetHeader className="sr-only">
+            <SheetHeader className="sr-only">
               <SheetTitle>Chat History</SheetTitle>
               <SheetDescription>
-                A list of your recent chat conversations. You can start a new chat,
-                or select a previous one to continue the conversation.
+                A list of your recent chat conversations. You can start a new
+                chat, or select a previous one to continue the conversation.
               </SheetDescription>
             </SheetHeader>
             {sidebarComponent}
           </SheetContent>
         </Sheet>
       ) : (
-        <div className="w-64 border-r bg-background">
-          {sidebarComponent}
-        </div>
+        <div className="w-64 border-r bg-background">{sidebarComponent}</div>
       )}
       <div className="flex flex-col flex-1">
         <header className="flex items-center justify-center p-4 border-b shrink-0 h-16">
