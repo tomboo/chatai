@@ -22,13 +22,14 @@ export interface Chat {
   title: string;
   messages: Message[];
   createdAt: any;
+  updatedAt: any;
 }
 
 const chatsCollection = collection(db, "chats");
 
-// Get all chats sorted by creation date
+// Get all chats sorted by update date
 export const getAllChats = async (): Promise<Chat[]> => {
-  const q = query(chatsCollection, orderBy("createdAt", "desc"));
+  const q = query(chatsCollection, orderBy("updatedAt", "desc"));
   const querySnapshot = await getDocs(q);
   return querySnapshot.docs.map((doc) => ({
     id: doc.id,
@@ -38,10 +39,12 @@ export const getAllChats = async (): Promise<Chat[]> => {
 
 // Create a new chat
 export const createNewChat = async (title: string): Promise<Chat> => {
+  const now = serverTimestamp();
   const newChat = {
     title,
     messages: [],
-    createdAt: serverTimestamp(),
+    createdAt: now,
+    updatedAt: now,
   };
   const docRef = await addDoc(chatsCollection, newChat);
   return {
@@ -58,6 +61,7 @@ export const addMessage = async (
   const chatDoc = doc(db, "chats", chatId);
   await updateDoc(chatDoc, {
     messages: arrayUnion(message),
+    updatedAt: serverTimestamp(),
   });
 };
 
@@ -69,6 +73,7 @@ export const renameChat = async (
   const chatDoc = doc(db, "chats", chatId);
   await updateDoc(chatDoc, {
     title: newTitle,
+    updatedAt: serverTimestamp(),
   });
 };
 

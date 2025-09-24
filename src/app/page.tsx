@@ -67,7 +67,7 @@ export default function Home() {
   }, [isLoading, activeChat]);
 
   const handleNewChat = async (prompt?: string) => {
-    const title = typeof prompt === 'string' ? prompt : `Chat ${chats.length + 1}`;
+    const title = typeof prompt === 'string' && prompt.trim() ? prompt : `Chat ${chats.length + 1}`;
     const newChat = await createNewChat(title);
     setChats((prev) => [newChat, ...prev]);
     setActiveChatId(newChat.id);
@@ -93,7 +93,7 @@ export default function Home() {
     setChats((prev) =>
       prev.map((chat) =>
         chat.id === chatId ? { ...chat, title: newTitle } : chat
-      )
+      ).sort((a, b) => b.updatedAt - a.updatedAt)
     );
   };
 
@@ -112,13 +112,19 @@ export default function Home() {
 
     const userMessage: Message = { role: "user", content: values.prompt };
 
-    setChats((prev) =>
-      prev.map((chat) =>
-        chat.id === currentChatId
-          ? { ...chat, messages: [...chat.messages, userMessage] }
-          : chat
-      )
-    );
+    setChats((prev) => {
+      const chatToUpdate = prev.find((chat) => chat.id === currentChatId);
+      const otherChats = prev.filter((chat) => chat.id !== currentChatId);
+      if (chatToUpdate) {
+        const updatedChat = {
+          ...chatToUpdate,
+          messages: [...chatToUpdate.messages, userMessage],
+          updatedAt: new Date(), // Local update for immediate sort
+        };
+        return [updatedChat, ...otherChats].sort((a,b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+      }
+      return prev;
+    });
     setIsLoading(true);
 
     try {
