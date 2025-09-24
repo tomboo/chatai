@@ -76,34 +76,32 @@ export function ChatSidebar({
             <div
               key={chat.id}
               className={cn(
-                "group flex cursor-pointer items-center justify-between rounded-md p-2",
+                "group flex cursor-pointer items-center justify-between rounded-md p-2 gap-2",
                 activeChatId === chat.id
                   ? "bg-accent text-accent-foreground"
                   : "hover:bg-accent"
               )}
               onClick={() => editingChatId !== chat.id && onSelectChat(chat.id)}
             >
-              <div className="flex items-center gap-3 flex-1 min-w-0">
-                <MessageSquare className="h-4 w-4 shrink-0" />
-                {editingChatId === chat.id ? (
-                  <Input
-                    value={editingTitle}
-                    onChange={(e) => setEditingTitle(e.target.value)}
-                    onBlur={() => handleSaveRename(chat.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") handleSaveRename(chat.id);
-                      if (e.key === "Escape") handleCancelEditing();
-                    }}
-                    className="h-7 text-sm"
-                    autoFocus
-                    onClick={(e) => e.stopPropagation()}
-                  />
-                ) : (
-                  <span className="truncate text-sm flex-1">
-                    {chat.title || "New Chat"}
-                  </span>
-                )}
-              </div>
+              <MessageSquare className="h-4 w-4 shrink-0" />
+              {editingChatId === chat.id ? (
+                <Input
+                  value={editingTitle}
+                  onChange={(e) => setEditingTitle(e.target.value)}
+                  onBlur={() => handleSaveRename(chat.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleSaveRename(chat.id);
+                    if (e.key === "Escape") handleCancelEditing();
+                  }}
+                  className="h-7 text-sm"
+                  autoFocus
+                  onClick={(e) => e.stopPropagation()}
+                />
+              ) : (
+                <span className="text-sm flex-1 truncate min-w-0">
+                  {chat.title || "New Chat"}
+                </span>
+              )}
               {editingChatId !== chat.id && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
