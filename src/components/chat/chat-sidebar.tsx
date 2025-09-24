@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { Plus, MessageSquare, Trash2, Pencil } from "lucide-react";
+import { Plus, MessageSquare, Trash2, Pencil, MoreHorizontal } from "lucide-react";
 import type { Chat } from "@/app/page";
 import {
   AlertDialog,
@@ -18,6 +18,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface ChatSidebarProps {
   chats: Chat[];
@@ -75,7 +81,7 @@ export function ChatSidebar({
                   ? "bg-accent text-accent-foreground"
                   : "hover:bg-accent"
               )}
-              onClick={() => onSelectChat(chat.id)}
+              onClick={() => editingChatId !== chat.id && onSelectChat(chat.id)}
             >
               <div className="flex items-center gap-3 flex-1 min-w-0">
                 <MessageSquare className="h-4 w-4 shrink-0" />
@@ -98,47 +104,56 @@ export function ChatSidebar({
                   </span>
                 )}
               </div>
-              <div className="flex shrink-0 items-center opacity-0 group-hover:opacity-100">
-                {editingChatId !== chat.id && (
-                   <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleStartEditing(chat.id, chat.title);
-                    }}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                )}
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
+              {editingChatId !== chat.id && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7"
+                      className="h-7 w-7 opacity-0 group-hover:opacity-100"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <MoreHorizontal className="h-4 w-4" />
                     </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        This will permanently delete the chat.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => onDeleteChat(chat.id)}>
-                        Delete
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    onClick={(e) => e.stopPropagation()}
+                    side="bottom"
+                    align="start"
+                  >
+                    <DropdownMenuItem
+                      onClick={() => handleStartEditing(chat.id, chat.title)}
+                    >
+                      <Pencil className="mr-2 h-4 w-4" />
+                      Rename
+                    </DropdownMenuItem>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <div className="relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Delete
+                        </div>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This will permanently delete the chat.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => onDeleteChat(chat.id)}
+                          >
+                            Delete
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
           ))}
         </div>
