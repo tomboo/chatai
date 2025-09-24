@@ -4,6 +4,12 @@ import { generateChatResponse } from "@/ai/flows/generate-chat-response";
 
 export async function getAIResponse(prompt: string) {
   try {
+    if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'YOUR_API_KEY_HERE') {
+      return {
+        success: false,
+        message: "The Gemini API key is not set. Please add it to your .env file.",
+      };
+    }
     if (!prompt) {
       return { success: false, message: "Prompt cannot be empty." };
     }
