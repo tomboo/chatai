@@ -11,7 +11,14 @@ import { Logo } from "@/components/icons";
 import { v4 as uuidv4 } from "uuid";
 import { ChatSidebar } from "@/components/chat/chat-sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Menu } from "lucide-react";
 
@@ -171,6 +178,13 @@ export default function Home() {
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="p-0 w-64">
+             <SheetHeader className="sr-only">
+              <SheetTitle>Chat History</SheetTitle>
+              <SheetDescription>
+                A list of your recent chat conversations. You can start a new chat,
+                or select a previous one to continue the conversation.
+              </SheetDescription>
+            </SheetHeader>
             {sidebarComponent}
           </SheetContent>
         </Sheet>
