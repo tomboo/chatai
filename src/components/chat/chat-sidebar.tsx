@@ -70,14 +70,14 @@ export function ChatSidebar({
             <div
               key={chat.id}
               className={cn(
-                "flex items-center justify-between p-2 rounded-md cursor-pointer group",
+                "group flex cursor-pointer items-center justify-between rounded-md p-2",
                 activeChatId === chat.id
                   ? "bg-accent text-accent-foreground"
                   : "hover:bg-accent"
               )}
               onClick={() => onSelectChat(chat.id)}
             >
-              <div className="flex items-center gap-3 flex-1 min-w-0">
+              <div className="flex min-w-0 items-center gap-3">
                 <MessageSquare className="h-4 w-4 shrink-0" />
                 {editingChatId === chat.id ? (
                   <Input
@@ -93,12 +93,12 @@ export function ChatSidebar({
                     onClick={(e) => e.stopPropagation()}
                   />
                 ) : (
-                  <span className="truncate text-sm flex-1">
+                  <span className="truncate text-sm">
                     {chat.title || "New Chat"}
                   </span>
                 )}
               </div>
-              <div className="flex items-center shrink-0 opacity-0 group-hover:opacity-100">
+              <div className="flex shrink-0 items-center opacity-0 group-hover:opacity-100">
                 {editingChatId !== chat.id && (
                    <Button
                     variant="ghost"
