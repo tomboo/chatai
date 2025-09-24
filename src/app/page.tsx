@@ -53,7 +53,7 @@ export default function Home() {
       if (fetchedChats.length > 0) {
         setActiveChatId(fetchedChats[0].id);
       } else {
-        await handleNewChat("Chat 1");
+        await handleNewChat();
       }
       chatInputRef.current?.focus();
     };
@@ -67,7 +67,8 @@ export default function Home() {
   }, [isLoading, activeChat]);
 
   const handleNewChat = async (prompt?: string) => {
-    const newChat = await createNewChat(prompt || `Chat ${chats.length + 1}`);
+    const title = typeof prompt === 'string' ? prompt : `Chat ${chats.length + 1}`;
+    const newChat = await createNewChat(title);
     setChats((prev) => [newChat, ...prev]);
     setActiveChatId(newChat.id);
     if (isMobile) {
@@ -159,7 +160,7 @@ export default function Home() {
     <ChatSidebar
       chats={chats}
       activeChatId={activeChatId}
-      onNewChat={handleNewChat}
+      onNewChat={() => handleNewChat()}
       onSelectChat={handleSelectChat}
       onDeleteChat={handleDeleteChat}
       onRenameChat={handleRenameChat}
