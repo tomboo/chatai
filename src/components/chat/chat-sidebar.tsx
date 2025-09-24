@@ -90,6 +90,7 @@ export function ChatSidebar({
                     }}
                     className="h-7 text-sm"
                     autoFocus
+                    onClick={(e) => e.stopPropagation()}
                   />
                 ) : (
                   <span className="truncate text-sm flex-1">
@@ -97,7 +98,7 @@ export function ChatSidebar({
                   </span>
                 )}
               </div>
-              <div className="flex items-center opacity-0 group-hover:opacity-100">
+              <div className="flex items-center shrink-0 opacity-0 group-hover:opacity-100">
                 {editingChatId !== chat.id && (
                    <Button
                     variant="ghost"
