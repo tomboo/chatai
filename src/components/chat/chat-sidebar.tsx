@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { Plus, MessageSquare, Trash2 } from "lucide-react";
+import { Plus, MessageSquare, Trash2, Pencil } from "lucide-react";
 import type { Chat } from "@/app/page";
 import {
   AlertDialog,
@@ -15,7 +17,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+} from "@/components/ui/alert-dialog";
 
 interface ChatSidebarProps {
   chats: Chat[];
@@ -23,6 +25,7 @@ interface ChatSidebarProps {
   onNewChat: () => void;
   onSelectChat: (id: string) => void;
   onDeleteChat: (id: string) => void;
+  onRenameChat: (id: string, newTitle: string) => void;
 }
 
 export function ChatSidebar({
@@ -31,7 +34,28 @@ export function ChatSidebar({
   onNewChat,
   onSelectChat,
   onDeleteChat,
+  onRenameChat,
 }: ChatSidebarProps) {
+  const [editingChatId, setEditingChatId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
+
+  const handleStartEditing = (chatId: string, currentTitle: string) => {
+    setEditingChatId(chatId);
+    setEditingTitle(currentTitle);
+  };
+
+  const handleCancelEditing = () => {
+    setEditingChatId(null);
+    setEditingTitle("");
+  };
+
+  const handleSaveRename = (chatId: string) => {
+    if (editingTitle.trim()) {
+      onRenameChat(chatId, editingTitle.trim());
+    }
+    handleCancelEditing();
+  };
+
   return (
     <div className="flex flex-col h-full bg-background border-r">
       <div className="p-4">
@@ -53,36 +77,67 @@ export function ChatSidebar({
               )}
               onClick={() => onSelectChat(chat.id)}
             >
-              <div className="flex items-center gap-3">
-                <MessageSquare className="h-4 w-4" />
-                <span className="truncate text-sm flex-1">{chat.title || "New Chat"}</span>
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                <MessageSquare className="h-4 w-4 shrink-0" />
+                {editingChatId === chat.id ? (
+                  <Input
+                    value={editingTitle}
+                    onChange={(e) => setEditingTitle(e.target.value)}
+                    onBlur={() => handleSaveRename(chat.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleSaveRename(chat.id);
+                      if (e.key === "Escape") handleCancelEditing();
+                    }}
+                    className="h-7 text-sm"
+                    autoFocus
+                  />
+                ) : (
+                  <span className="truncate text-sm flex-1">
+                    {chat.title || "New Chat"}
+                  </span>
+                )}
               </div>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
+              <div className="flex items-center opacity-0 group-hover:opacity-100">
+                {editingChatId !== chat.id && (
+                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 opacity-0 group-hover:opacity-100"
-                    onClick={(e) => e.stopPropagation()}
+                    className="h-7 w-7"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleStartEditing(chat.id, chat.title);
+                    }}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Pencil className="h-4 w-4" />
                   </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This will permanently delete the chat.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => onDeleteChat(chat.id)}>
-                      Delete
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+                )}
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This will permanently delete the chat.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={() => onDeleteChat(chat.id)}>
+                        Delete
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
             </div>
           ))}
         </div>

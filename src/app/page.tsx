@@ -81,6 +81,14 @@ export default function Home() {
       setActiveChatId(remainingChats.length > 0 ? remainingChats[0].id : null);
     }
   };
+
+  const handleRenameChat = (chatId: string, newTitle: string) => {
+    setChats((prev) =>
+      prev.map((chat) =>
+        chat.id === chatId ? { ...chat, title: newTitle } : chat
+      )
+    );
+  };
   
   const handleSelectChat = (chatId: string) => {
     setActiveChatId(chatId);
@@ -145,6 +153,7 @@ export default function Home() {
       onNewChat={() => handleNewChat()}
       onSelectChat={handleSelectChat}
       onDeleteChat={handleDeleteChat}
+      onRenameChat={handleRenameChat}
     />
   );
 
