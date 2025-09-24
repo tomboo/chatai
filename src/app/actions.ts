@@ -1,16 +1,14 @@
 "use server";
 
-import { brainstormIdeasFromPrompt } from "@/ai/flows/brainstorm-ideas-from-prompt";
+import { generateChatResponse } from "@/ai/flows/generate-chat-response";
 
 export async function getAIResponse(prompt: string) {
   try {
     if (!prompt) {
       return { success: false, message: "Prompt cannot be empty." };
     }
-    const result = await brainstormIdeasFromPrompt({ prompt });
-    // The flow returns an array of ideas. We'll join them into a single string.
-    const response = result.ideas.join("\n\n");
-    return { success: true, message: response };
+    const result = await generateChatResponse({ prompt });
+    return { success: true, message: result.response };
   } catch (error: any) {
     console.error("AI Error:", error);
     // Check for a specific API key error message
