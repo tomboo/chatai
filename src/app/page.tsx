@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { getAIResponse } from "./actions";
 import { ChatInput } from "@/components/chat/chat-input";
+import type { ChatInputHandle } from "@/components/chat/chat-input";
 import { ChatMessages } from "@/components/chat/chat-messages";
 import { Logo } from "@/components/icons";
 import { v4 as uuidv4 } from "uuid";
@@ -37,6 +38,7 @@ export default function Home() {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
+  const chatInputRef = useRef<ChatInputHandle>(null);
 
   const activeChat = useMemo(
     () => chats.find((chat) => chat.id === activeChatId),
@@ -51,11 +53,17 @@ export default function Home() {
     }
   }, [pendingPrompt, activeChatId]);
 
-  const handleNewChat = () => {
+  useEffect(() => {
+    if (!isLoading && activeChat?.messages.length) {
+      chatInputRef.current?.focus();
+    }
+  }, [isLoading, activeChat]);
+
+  const handleNewChat = (prompt?: string) => {
     const newChatId = uuidv4();
     const newChat: Chat = {
       id: newChatId,
-      title: `Chat ${chats.length + 1}`,
+      title: prompt || `Chat ${chats.length + 1}`,
       messages: [],
     };
     setChats((prev) => [...prev, newChat]);
@@ -63,12 +71,14 @@ export default function Home() {
     if (isMobile) {
       setSidebarOpen(false);
     }
+    return newChatId;
   };
 
   const handleDeleteChat = (chatId: string) => {
     setChats((prev) => prev.filter((chat) => chat.id !== chatId));
     if (activeChatId === chatId) {
-      setActiveChatId(chats.length > 1 ? chats[0].id : null);
+      const remainingChats = chats.filter((chat) => chat.id !== chatId);
+      setActiveChatId(remainingChats.length > 0 ? remainingChats[0].id : null);
     }
   };
   
@@ -80,17 +90,16 @@ export default function Home() {
   };
 
   const handleSubmit = async (values: z.infer<typeof formSchema>) => {
-    if (!activeChatId) {
-      setPendingPrompt(values.prompt);
-      handleNewChat();
-      return;
+    let currentChatId = activeChatId;
+    if (!currentChatId) {
+      currentChatId = handleNewChat(values.prompt);
     }
-
+    
     const userMessage: Message = { role: "user", content: values.prompt };
 
     setChats((prev) =>
       prev.map((chat) =>
-        chat.id === activeChatId
+        chat.id === currentChatId
           ? { ...chat, messages: [...chat.messages, userMessage] }
           : chat
       )
@@ -106,7 +115,7 @@ export default function Home() {
         };
         setChats((prev) =>
           prev.map((chat) =>
-            chat.id === activeChatId
+            chat.id === currentChatId
               ? { ...chat, messages: [...chat.messages, aiMessage] }
               : chat
           )
@@ -133,7 +142,7 @@ export default function Home() {
     <ChatSidebar
       chats={chats}
       activeChatId={activeChatId}
-      onNewChat={handleNewChat}
+      onNewChat={() => handleNewChat()}
       onSelectChat={handleSelectChat}
       onDeleteChat={handleDeleteChat}
     />
@@ -174,7 +183,11 @@ export default function Home() {
             isLoading={isLoading}
           />
           <div className="p-4 border-t bg-background">
-            <ChatInput onSubmit={handleSubmit} isLoading={isLoading} />
+            <ChatInput
+              ref={chatInputRef}
+              onSubmit={handleSubmit}
+              isLoading={isLoading}
+            />
           </div>
         </main>
       </div>
