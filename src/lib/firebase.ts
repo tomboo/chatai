@@ -6,12 +6,10 @@ import { getFirestore } from "firebase/firestore";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  "projectId": "studio-3427582399-e2401",
-  "appId": "1:505397079072:web:54d9babf3b523cea08a045",
-  "apiKey": "AIzaSyAvya6JRZZzQE5QmLBD4YepHvNHXBdK8BA",
-  "authDomain": "studio-3427582399-e2401.firebaseapp.com",
-  "measurementId": "",
-  "messagingSenderId": "505397079072"
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
 };
 
 // Initialize Firebase
