@@ -71,7 +71,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                     ref={textareaRef}
                     placeholder="Ask me anything..."
                     className="pr-12 resize-none"
-                    rows={1}
+                    maxRows={5}
                     disabled={isLoading}
                     onKeyDown={handleKeyDown}
                   />
@@ -82,7 +82,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
           <Button
             type="submit"
             size="icon"
-            className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8"
+            className="absolute right-2 bottom-2 h-8 w-8"
             disabled={isLoading || !form.watch("prompt")}
           >
             <ArrowUp className="h-4 w-4" />
