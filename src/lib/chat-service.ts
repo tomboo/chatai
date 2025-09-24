@@ -9,6 +9,8 @@ import {
   serverTimestamp,
   orderBy,
   query,
+  where,
+  writeBatch,
 } from "firebase/firestore";
 import { db } from "./firebase";
 
@@ -19,17 +21,82 @@ export interface Message {
 
 export interface Chat {
   id: string;
+  projectId: string;
   title: string;
   messages: Message[];
   createdAt: any;
   updatedAt: any;
 }
 
+export interface Project {
+  id: string;
+  name: string;
+  createdAt: any;
+  updatedAt: any;
+}
+
+const projectsCollection = collection(db, "projects");
 const chatsCollection = collection(db, "chats");
 
-// Get all chats sorted by update date
-export const getAllChats = async (): Promise<Chat[]> => {
-  const q = query(chatsCollection, orderBy("updatedAt", "desc"));
+// Get all projects sorted by update date
+export const getAllProjects = async (): Promise<Project[]> => {
+  const q = query(projectsCollection, orderBy("updatedAt", "desc"));
+  const querySnapshot = await getDocs(q);
+  return querySnapshot.docs.map((doc) => ({
+    id: doc.id,
+    ...doc.data(),
+  })) as Project[];
+};
+
+// Create a new project
+export const createNewProject = async (name: string): Promise<Project> => {
+  const now = serverTimestamp();
+  const newProject = {
+    name,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const docRef = await addDoc(projectsCollection, newProject);
+  return {
+    id: docRef.id,
+    ...newProject,
+  };
+};
+
+// Rename a project
+export const renameProject = async (
+  projectId: string,
+  newName: string
+): Promise<void> => {
+  const projectDoc = doc(db, "projects", projectId);
+  await updateDoc(projectDoc, {
+    name: newName,
+    updatedAt: serverTimestamp(),
+  });
+};
+
+// Delete a project and all its chats
+export const deleteProject = async (projectId: string): Promise<void> => {
+  const batch = writeBatch(db);
+
+  // Delete the project
+  const projectDoc = doc(db, "projects", projectId);
+  batch.delete(projectDoc);
+
+  // Delete all chats within the project
+  const q = query(chatsCollection, where("projectId", "==", projectId));
+  const chatsSnapshot = await getDocs(q);
+  chatsSnapshot.forEach((chatDoc) => {
+    batch.delete(chatDoc.ref);
+  });
+
+  await batch.commit();
+};
+
+
+// Get all chats for a project sorted by update date
+export const getChatsForProject = async (projectId: string): Promise<Chat[]> => {
+  const q = query(chatsCollection, where("projectId", "==", projectId), orderBy("updatedAt", "desc"));
   const querySnapshot = await getDocs(q);
   return querySnapshot.docs.map((doc) => ({
     id: doc.id,
@@ -37,10 +104,11 @@ export const getAllChats = async (): Promise<Chat[]> => {
   })) as Chat[];
 };
 
-// Create a new chat
-export const createNewChat = async (title: string): Promise<Chat> => {
+// Create a new chat in a project
+export const createNewChat = async (projectId: string, title: string): Promise<Chat> => {
   const now = serverTimestamp();
   const newChat = {
+    projectId,
     title,
     messages: [],
     createdAt: now,

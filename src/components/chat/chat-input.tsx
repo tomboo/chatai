@@ -16,6 +16,7 @@ const formSchema = z.object({
 interface ChatInputProps {
   onSubmit: (values: z.infer<typeof formSchema>) => void;
   isLoading: boolean;
+  disabled?: boolean;
 }
 
 export interface ChatInputHandle {
@@ -23,7 +24,7 @@ export interface ChatInputHandle {
 }
 
 export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
-  ({ onSubmit, isLoading }, ref) => {
+  ({ onSubmit, isLoading, disabled = false }, ref) => {
     const form = useForm<z.infer<typeof formSchema>>({
       resolver: zodResolver(formSchema),
       defaultValues: {
@@ -54,6 +55,8 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       form.reset();
     };
 
+    const isInputDisabled = isLoading || disabled;
+
     return (
       <Form {...form}>
         <form
@@ -69,10 +72,10 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                   <Textarea
                     {...field}
                     ref={textareaRef}
-                    placeholder="Ask me anything..."
+                    placeholder={disabled ? "Select a project to start chatting" : "Ask me anything..."}
                     className="pr-12 resize-none"
                     maxRows={5}
-                    disabled={isLoading}
+                    disabled={isInputDisabled}
                     onKeyDown={handleKeyDown}
                   />
                 </FormControl>
@@ -83,7 +86,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
             type="submit"
             size="icon"
             className="absolute right-2 bottom-2 h-8 w-8"
-            disabled={isLoading || !form.watch("prompt")}
+            disabled={isInputDisabled || !form.watch("prompt")}
           >
             <ArrowUp className="h-4 w-4" />
             <span className="sr-only">Send</span>
