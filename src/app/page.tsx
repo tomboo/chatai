@@ -214,7 +214,7 @@ export default function Home() {
               <SheetDescription>
                 A list of your recent chat conversations. You can start a new
                 chat, or select a previous one to continue the conversation.
-              </-SheetDescription>
+              </SheetDescription>
             </SheetHeader>
             {sidebarComponent}
           </SheetContent>
