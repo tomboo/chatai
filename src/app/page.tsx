@@ -31,6 +31,12 @@ import {
 
 export type { Chat, Message };
 
+const sortChats = (a: Chat, b: Chat) => {
+  const dateA = a.updatedAt ? new Date(a.updatedAt.seconds * 1000) : new Date(0);
+  const dateB = b.updatedAt ? new Date(b.updatedAt.seconds * 1000) : new Date(0);
+  return dateB.getTime() - dateA.getTime();
+};
+
 export default function Home() {
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
@@ -48,7 +54,7 @@ export default function Home() {
   useEffect(() => {
     const loadChats = async () => {
       const fetchedChats = await getAllChats();
-      setChats(fetchedChats);
+      setChats(fetchedChats.sort(sortChats));
 
       if (fetchedChats.length > 0) {
         setActiveChatId(fetchedChats[0].id);
@@ -69,7 +75,7 @@ export default function Home() {
   const handleNewChat = async (prompt?: string) => {
     const title = typeof prompt === 'string' && prompt.trim() ? prompt : `Chat ${chats.length + 1}`;
     const newChat = await createNewChat(title);
-    setChats((prev) => [newChat, ...prev]);
+    setChats((prev) => [newChat, ...prev].sort(sortChats));
     setActiveChatId(newChat.id);
     if (isMobile) {
       setSidebarOpen(false);
@@ -92,8 +98,8 @@ export default function Home() {
     await renameChat(chatId, newTitle);
     setChats((prev) =>
       prev.map((chat) =>
-        chat.id === chatId ? { ...chat, title: newTitle } : chat
-      ).sort((a, b) => b.updatedAt - a.updatedAt)
+        chat.id === chatId ? { ...chat, title: newTitle, updatedAt: new Date() } : chat
+      ).sort(sortChats)
     );
   };
 
@@ -119,9 +125,9 @@ export default function Home() {
         const updatedChat = {
           ...chatToUpdate,
           messages: [...chatToUpdate.messages, userMessage],
-          updatedAt: new Date(), // Local update for immediate sort
+          updatedAt: new Date(),
         };
-        return [updatedChat, ...otherChats].sort((a,b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+        return [updatedChat, ...otherChats].sort(sortChats);
       }
       return prev;
     });
@@ -139,7 +145,7 @@ export default function Home() {
         setChats((prev) =>
           prev.map((chat) =>
             chat.id === currentChatId
-              ? { ...chat, messages: [...chat.messages, aiMessage] }
+              ? { ...chat, messages: [...chat.messages, aiMessage], updatedAt: new Date() }
               : chat
           )
         );
@@ -149,6 +155,14 @@ export default function Home() {
           title: "Error",
           description: result.message,
         });
+        // Revert user message on error
+         setChats((prev) =>
+          prev.map((chat) =>
+            chat.id === currentChatId
+              ? { ...chat, messages: chat.messages.slice(0, -1) }
+              : chat
+          )
+        );
       }
     } catch (error: any) {
       toast({
@@ -157,6 +171,14 @@ export default function Home() {
         description:
           error.message || "An unexpected error occurred. Please try again.",
       });
+       // Revert user message on error
+       setChats((prev) =>
+        prev.map((chat) =>
+          chat.id === currentChatId
+            ? { ...chat, messages: chat.messages.slice(0, -1) }
+            : chat
+        )
+      );
     } finally {
       setIsLoading(false);
     }
@@ -192,7 +214,7 @@ export default function Home() {
               <SheetDescription>
                 A list of your recent chat conversations. You can start a new
                 chat, or select a previous one to continue the conversation.
-              </SheetDescription>
+              </-SheetDescription>
             </SheetHeader>
             {sidebarComponent}
           </SheetContent>
