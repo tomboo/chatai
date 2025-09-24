@@ -55,6 +55,7 @@ export default function Home() {
   useEffect(() => {
     if (chats.length === 0) {
       handleNewChat("Chat 1");
+      chatInputRef.current?.focus();
     }
   }, []);
 
