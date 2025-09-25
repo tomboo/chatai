@@ -31,10 +31,10 @@ interface Project {
 
 const ensureFirebaseConfig = () => {
   const requiredEnv = [
-    "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
     "NEXT_PUBLIC_FIREBASE_APP_ID",
     "NEXT_PUBLIC_FIREBASE_API_KEY",
     "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN",
+    "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
   ];
 
   const missingEnv = requiredEnv.filter((key) => !process.env[key]);
@@ -59,15 +59,14 @@ const getOrCreateDefaultProject = async (): Promise<Project> => {
 
   if (!querySnapshot.empty) {
     const projectDoc = querySnapshot.docs[0];
-    console.log(`Found existing project: "${projectDoc.data().name}". Will use it as default.`);
+    console.log(`Found existing project: \"${projectDoc.data().name}\". Will use it as default.`);
     return { id: projectDoc.id, ...projectDoc.data() } as Project;
   } else {
     console.log("No projects found. Creating a new 'Default Project'.");
-    const now = serverTimestamp();
     const newProject = {
       name: "Default Project",
-      createdAt: now,
-      updatedAt: now,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
     };
     const docRef = await addDoc(projectsCollection, newProject);
     return {
@@ -96,7 +95,7 @@ const migrateData = async () => {
 
     // Check if updatedAt field is missing
     if (!data.updatedAt) {
-      updates.updatedAt = data.createdAt; // Use createdAt as the initial value
+      updates.updatedAt = serverTimestamp(); // Use a new server timestamp
     }
 
     // Check if projectId field is missing
